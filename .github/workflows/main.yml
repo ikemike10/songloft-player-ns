@@ -1,0 +1,30 @@
+name: build-nro
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  nro:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkita64:latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Install portlibs
+        run: |
+          apt-get update && apt-get install -y curl git cmake
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --noconfirm switch-curl switch-mbedtls switch-zlib switch-sdl2 \
+            switch-glfw switch-glm switch-mesa switch-libdrm_nouveau switch-freetype switch-libpng
+      - name: Fetch single-header deps
+        run: bash scripts/fetch-deps.sh
+      - name: Build
+        run: |
+          export DEVKITPRO=/opt/devkitpro
+          export PATH=$DEVKITPRO/tools/bin:$DEVKITPRO/portlibs/switch/bin:$PATH
+          /opt/devkitpro/portlibs/switch/bin/aarch64-none-elf-cmake -B build -DPLATFORM_SWITCH=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build build -j$(nproc)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SongloftSwitch-nro
+          path: build/SongloftSwitch.nro
